@@ -21,3 +21,8 @@
 
 # macOS metadata
 .DS_Store
+
+# Large source datasets (download links are stored in data/README.md)
+/data/*.nc
+
+.NAAD14km_t2_2018.nc
