@@ -1,0 +1,39 @@
+\begin{frame}[shrink=2]{Постановка задачи}
+\vspace{0.05cm}
+\textbf{Исходные данные.} Наблюдения температуры в фиксированной точке:
+\[
+\mathcal D=\{(t_n,x_n)\}_{n=0}^{N},\qquad x_n=X(t_n),
+\]
+где $t_n$ --- момент наблюдения, $x_n$ --- наблюдаемое значение температуры.
+
+\vspace{0.06cm}
+\textbf{Математическая модель.} Динамика описывается СДУ Ито:
+\[
+\boxed{\quad dX(t)=a(t,X(t))\,dt+b(t,X(t))\,dW(t) \quad}
+\]
+{\small
+\begin{columns}[T,onlytextwidth]
+\begin{column}{0.49\textwidth}
+\begin{itemize}\setlength\itemsep{0.06cm}
+\item $X(t)\in\mathbb R$ --- случайный процесс температуры;
+\item $W(t)$ --- стандартный винеровский процесс;
+\end{itemize}
+\end{column}
+\begin{column}{0.49\textwidth}
+\begin{itemize}\setlength\itemsep{0.06cm}
+\item $a(t,x):\mathbb R_+\times\mathbb R\to\mathbb R$ --- функция сноса;
+\item $b(t,x):\mathbb R_+\times\mathbb R\to(0,+\infty)$ --- функция диффузии.
+\end{itemize}
+\end{column}
+\end{columns}}
+
+\vspace{0.08cm}
+\textbf{Задача.} По данным $\mathcal D$ построить оценки $\widehat a(t,x)\approx a(t,x)$ и $\widehat b(t,x)\approx b(t,x)$ для вычисления переходной плотности $p(t,x\mid s,y)$ ($t>s$) --- условной плотности $X(t)$ при условии $X(s)=y$.
+
+\vspace{0.08cm}
+\begin{block}{Цель и особенности постановки}
+Построение вероятностного прогноза температуры и анализ долгосрочных статистических характеристик. В отличие от автономного случая в DynGMA, здесь учтена \textbf{явная зависимость от времени $t$}, а положительность $b(t,x)>0$ принята как дополнительное предположение модели.
+\end{block}
+
+\dynsrc{\S 2; Беляев, ур. (1) --- неавтономная модификация с $b(t,x)>0$}
+\end{frame}
