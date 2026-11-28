@@ -37,3 +37,44 @@
 
 \dynsrc{\S 2; Беляев, ур. (1) --- неавтономная модификация с $b(t,x)>0$}
 \end{frame}
+
+\begin{frame}[shrink=3]{Общая схема решения задачи}
+\vspace{0.04cm}
+{\small
+Для оценивания коэффициентов СДУ вводятся две нейронные сети с параметрами $\theta=(\theta_a,\theta_b)$:
+\[
+a(t,x)\approx A_{\theta_a}(t,x),\qquad b(t,x)\approx B_{\theta_b}(t,x)>0,
+\qquad
+\mathcal D_{\mathrm{train}}= \{((t_n,x_n,t_{n+1}),x_{n+1})\}_{n=0}^{N-1}.
+\]}
+\vspace{0.02cm}
+\begin{center}
+\begin{tikzpicture}[node distance=0.28cm]
+\node[flow,text width=2.2cm,font=\scriptsize] (init) {\textbf{1. Инициализация}\\$\theta^{(0)}=(\theta_a^{(0)},\theta_b^{(0)})$};
+\node[flow,right=of init,text width=2.85cm,font=\scriptsize] (nets) {\textbf{2. Сети коэффициентов}\\Сеть $A$: $(t,x)\mapsto A_{\theta_a}$\\Сеть $B$: $(t,x)\mapsto B_{\theta_b}$};
+\node[flow,right=of nets,text width=2.65cm,font=\scriptsize] (dyngma) {\textbf{3. Алгоритм DynGMA}\\Плотность перехода\\$\widehat p_\theta(t_{n+1},y\mid t_n,x_n)$};
+\node[flow,right=of dyngma,text width=2.85cm,font=\scriptsize] (loss) {\textbf{4. Функция потерь}\\$\mathcal L(\theta)$ по фактическим\\наблюдениям $x_{n+1}$};
+\node[done,below=0.35cm of loss,text width=4.6cm,font=\scriptsize] (upd) {\textbf{5. Обновление параметров (шаги 2--5)}\\$\theta^{(k+1)}=\theta^{(k)}-\eta\nabla_\theta\mathcal L(\theta^{(k)})$};
+\node[done,left=0.45cm of upd,text width=6.1cm,font=\scriptsize] (res) {\textbf{Результат:} $\theta^*=\arg\min_\theta\mathcal L(\theta)$, \quad $\widehat a=A_{\theta_a^*},\ \ \widehat b=B_{\theta_b^*}$};
+
+\draw[arrow] (init)--(nets);
+\draw[arrow] (nets)--(dyngma);
+\draw[arrow] (dyngma)--(loss);
+\draw[arrow] (loss)--(upd);
+\draw[arrow] (upd.west) -- ++(-0.18,0) |- ([yshift=-0.12cm]nets.south);
+\end{tikzpicture}
+\end{center}
+\vspace{0.04cm}
+{\small
+\[
+\mathcal L(\theta)=-\frac1N\sum_{n=0}^{N-1}\log\widehat p_\theta(t_{n+1},x_{n+1}\mid t_n,x_n),
+\qquad
+\boxed{\quad\widehat a(t,x)=A_{\theta_a^*}(t,x),\quad\widehat b(t,x)=B_{\theta_b^*}(t,x)\quad}
+\]}
+\vspace{0.02cm}
+\begin{block}{Принцип обучения}
+Максимизация правдоподобия наблюдаемых переходов температуры при совместном оценивании сноса и диффузии ($k$ --- итерация, $\eta$ --- скорость обучения; в статье используется Adam).
+\end{block}
+
+\dynsrc{\S\S 2, 3.3, формулы (3), (6), (17) --- адаптация к зависимости от времени}
+\end{frame}
