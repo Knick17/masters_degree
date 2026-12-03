@@ -211,13 +211,14 @@ $^\circ\mathrm C$.
 \smallskip
 Здесь $\Phi$ --- функция распределения стандартной нормальной величины.
 
-\begin{block}{Пример прогноза с 12:00 на 15:00}
-В 12:00 измерено $2{,}0\,{}^\circ\mathrm C$. Ожидаемое изменение равно
-$-0{,}5\,{}^\circ\mathrm C$, стандартное отклонение равно $1{,}0\,{}^\circ\mathrm C$.
-Прогноз на 15:00 составляет $\mathbf{1{,}5}\,{}^\circ\mathrm C$,
-95\%-й интервал составляет от $-0{,}46$ до $3{,}46\,{}^\circ\mathrm C$,
-а вероятность температуры ниже нуля равна $\Phi(-1{,}5)\approx\mathbf{6{,}7\%}$.
-\end{block}
+\end{frame}
+
+\begin{frame}{Прогноз температуры по скользящему окну}
+\centering
+\includegraphics[width=\textwidth,height=0.76\textheight,keepaspectratio]{rolling_forecast.pdf}
+
+{\footnotesize Для каждого момента прогноза $t$ окно обучения
+ $[t-7\text{ суток};\,t-3\text{ часа}]$.}
 \end{frame}
 
 \begin{frame}{Многошаговый прогноз и проверка качества}
