@@ -1,123 +1,199 @@
-\begin{frame}[shrink=2]{Постановка задачи}
-\vspace{0.05cm}
-\textbf{Исходные данные.} Наблюдения температуры в фиксированной точке:
+\begin{frame}{Постановка задачи}
+Температуру в фиксированном узле описываем неавтономным СДУ Ито.
 \[
-\mathcal D=\{(t_n,x_n)\}_{n=0}^{N},\qquad x_n=X(t_n),
+\boxed{\quad dX_t=a(t,X_t)\,dt+b(t,X_t)\,dW_t,\qquad b(t,x)>0.\quad}
 \]
-где $t_n$ --- момент наблюдения, $x_n$ --- наблюдаемое значение температуры.
+Здесь $W_t$ --- стандартный винеровский процесс, $a$ --- локальная скорость
+среднего изменения температуры, $b$ --- масштаб случайных колебаний.
 
-\vspace{0.06cm}
-\textbf{Математическая модель.} Динамика описывается СДУ Ито:
+\begin{block}{Обучающие переходы}
+Из ряда $(t_n,x_n)_{n=0}^N$ берём соседние по времени наблюдения.
 \[
-\boxed{\quad dX(t)=a(t,X(t))\,dt+b(t,X(t))\,dW(t) \quad}
+(z_n,h_n,x_{n+1}),\qquad z_n=(t_n,x_n),\qquad h_n=t_{n+1}-t_n>0.
 \]
-{\small
-\begin{columns}[T,onlytextwidth]
-\begin{column}{0.49\textwidth}
-\begin{itemize}\setlength\itemsep{0.06cm}
-\item $X(t)\in\mathbb R$ --- случайный процесс температуры;
-\item $W(t)$ --- стандартный винеровский процесс;
-\end{itemize}
-\end{column}
-\begin{column}{0.49\textwidth}
-\begin{itemize}\setlength\itemsep{0.06cm}
-\item $a(t,x):\mathbb R_+\times\mathbb R\to\mathbb R$ --- функция сноса;
-\item $b(t,x):\mathbb R_+\times\mathbb R\to(0,+\infty)$ --- функция диффузии.
-\end{itemize}
-\end{column}
-\end{columns}}
-
-\vspace{0.08cm}
-\textbf{Задача.} По данным $\mathcal D$ построить оценки $\widehat a(t,x)\approx a(t,x)$ и $\widehat b(t,x)\approx b(t,x)$ для вычисления переходной плотности $p(t,x\mid s,y)$ ($t>s$) --- условной плотности $X(t)$ при условии $X(s)=y$.
-
-\vspace{0.08cm}
-\begin{block}{Цель и особенности постановки}
-Построение вероятностного прогноза температуры и анализ долгосрочных статистических характеристик. В отличие от автономного случая в DynGMA, здесь учтена \textbf{явная зависимость от времени $t$}, а положительность $b(t,x)>0$ принята как дополнительное предположение модели.
+Для трёхчасовых данных $h_n=0{,}125$ суток. Время можно кодировать суточной
+и годовой фазами. В пространственном варианте добавляем к $z_n$ температуры
+соседних морских узлов в тот же момент $t_n$.
 \end{block}
 
-\dynsrc{\S 2; Беляев, ур. (1) --- неавтономная модификация с $b(t,x)>0$}
+\textbf{Задача.} Оценить $a$ и $b$ по наблюдаемым переходам и использовать
+переходную плотность для вероятностного прогноза температуры.
 \end{frame}
 
-\begin{frame}[shrink=3]{Общая схема решения задачи}
-\vspace{0.04cm}
-{\small
-Для оценивания коэффициентов СДУ вводятся две нейронные сети с параметрами $\theta=(\theta_a,\theta_b)$:
-\[
-a(t,x)\approx A_{\theta_a}(t,x),\qquad b(t,x)\approx B_{\theta_b}(t,x)>0,
-\qquad
-\mathcal D_{\mathrm{train}}= \{((t_n,x_n,t_{n+1}),x_{n+1})\}_{n=0}^{N-1}.
-\]}
-\vspace{0.02cm}
-\begin{center}
-\begin{tikzpicture}[node distance=0.28cm]
-\node[flow,text width=2.2cm,font=\scriptsize] (init) {\textbf{1. Инициализация}\\$\theta^{(0)}=(\theta_a^{(0)},\theta_b^{(0)})$};
-\node[flow,right=of init,text width=2.85cm,font=\scriptsize] (nets) {\textbf{2. Сети коэффициентов}\\Сеть $A$: $(t,x)\mapsto A_{\theta_a}$\\Сеть $B$: $(t,x)\mapsto B_{\theta_b}$};
-\node[flow,right=of nets,text width=2.65cm,font=\scriptsize] (dyngma) {\textbf{3. Алгоритм DynGMA}\\Плотность перехода\\$\widehat p_\theta(t_{n+1},y\mid t_n,x_n)$};
-\node[flow,right=of dyngma,text width=2.85cm,font=\scriptsize] (loss) {\textbf{4. Функция потерь}\\$\mathcal L(\theta)$ по фактическим\\наблюдениям $x_{n+1}$};
-\node[done,below=0.35cm of loss,text width=4.6cm,font=\scriptsize] (upd) {\textbf{5. Обновление параметров (шаги 2--5)}\\$\theta^{(k+1)}=\theta^{(k)}-\eta\nabla_\theta\mathcal L(\theta^{(k)})$};
-\node[done,left=0.45cm of upd,text width=6.1cm,font=\scriptsize] (res) {\textbf{Результат:} $\theta^*=\arg\min_\theta\mathcal L(\theta)$, \quad $\widehat a=A_{\theta_a^*},\ \ \widehat b=B_{\theta_b^*}$};
+\begin{frame}{Общая схема решения задачи}
+\centering
+\begin{tikzpicture}[
+    stage/.style={flow,font=\scriptsize,inner sep=3pt,minimum height=0.47cm},
+    output/.style={stage,fill=paleteal},
+    link/.style={arrow,>={Stealth[length=2mm]}}
+]
+\node[stage] (features) at (0,0) {Текущие признаки $z_n$};
+\node[stage] (drift) at (-2.4,-0.75) {Сеть сноса $A_n$};
+\node[stage] (diffusion) at (2.4,-0.75) {Сеть диффузии $B_n$};
+\node[stage] (euler) at (0,-1.50) {Шаг Эйлера--Маруямы с интервалом $h_n$};
+\node[stage] (density) at (0,-2.25) {Плотность следующей температуры по $y$};
+\node[stage] (loss) at (0,-3.00) {Отрицательное логарифмическое правдоподобие};
+\node[stage,text width=2.75cm] (target) at (4.65,-3.00)
+    {Наблюдаемая температура $x_{n+1}$};
+\node[stage] (update) at (0,-3.75) {Обновление весов обеих сетей};
+\node[output] (estimates) at (0,-4.75) {Оценённые функции сноса и диффузии};
+\node[output] (forecast) at (0,-5.50) {Прогноз температуры, интервалы и вероятности};
 
-\draw[arrow] (init)--(nets);
-\draw[arrow] (nets)--(dyngma);
-\draw[arrow] (dyngma)--(loss);
-\draw[arrow] (loss)--(upd);
-\draw[arrow] (upd.west) -- ++(-0.18,0) |- ([yshift=-0.12cm]nets.south);
+\draw[link] (features.south west) -- (drift.north);
+\draw[link] (features.south east) -- (diffusion.north);
+\draw[link] (drift.south) -- (euler.north west);
+\draw[link] (diffusion.south) -- (euler.north east);
+\draw[link] (euler) -- (density);
+\draw[link] (density) -- (loss);
+\draw[link] (target) -- (loss);
+\draw[link] (loss) -- (update);
+\draw[link] (update.west) -- (-5.65,-3.75) |- (drift.west);
+\draw[link] (update.east) -- (6.65,-3.75) |- (diffusion.east);
+\draw[link] (update) -- node[right,font=\scriptsize] {после обучения} (estimates);
+\draw[link] (estimates) -- (forecast);
 \end{tikzpicture}
-\end{center}
-\vspace{0.04cm}
-{\small
-\[
-\mathcal L(\theta)=-\frac1N\sum_{n=0}^{N-1}\log\widehat p_\theta(t_{n+1},x_{n+1}\mid t_n,x_n),
-\qquad
-\boxed{\quad\widehat a(t,x)=A_{\theta_a^*}(t,x),\quad\widehat b(t,x)=B_{\theta_b^*}(t,x)\quad}
-\]}
-\vspace{0.02cm}
-\begin{block}{Принцип обучения}
-Максимизация правдоподобия наблюдаемых переходов температуры при совместном оценивании сноса и диффузии ($k$ --- итерация, $\eta$ --- скорость обучения).
-\end{block}
-
-\dynsrc{\S\S 2, 3.3, формулы (3), (6), (17) --- адаптация к зависимости от времени}
 \end{frame}
 
-\begin{frame}[shrink=3]{Как сеть вычисляет коэффициент сноса $A$}
-\vspace{0.05cm}
-\begin{block}{Что оцениваем}
-$A_{\theta_a}(t,x)$ описывает локальную скорость среднего изменения температуры в момент $t$ при текущем значении $x$: $A_{\theta_a}>0$ соответствует тенденции к потеплению, $A_{\theta_a}<0$ --- к охлаждению.
+\begin{frame}{Как сеть вычисляет коэффициент сноса $A_n$}
+\begin{enumerate}
+\item Подаём текущие признаки $z_n$. В базовой модели это время $t_n$
+и температура $x_n$.
+\item Полносвязные слои с активацией $\tanh$ преобразуют признаки.
+Выходной слой возвращает вещественное число $A_n=A_{\theta_a}(z_n)$.
+\item Обучаем веса $\theta_a$ по переходам $x_n\to x_{n+1}$.
+Целевых значений сноса в наблюдениях нет.
+\end{enumerate}
+
+\begin{block}{Что означает результат}
+$A_n$ задаёт локальную скорость среднего изменения температуры.
+При $A_n>0$ модель ожидает потепление, при $A_n<0$ --- охлаждение.
 \end{block}
-
-\vspace{0.08cm}
-\textbf{Как получаем значение $A_{\theta_a}(t_n,x_n)$:}
-\vspace{0.04cm}
-{\small
-\begin{enumerate}\setlength\itemsep{0.11cm}
-\item \textbf{Берём текущее наблюдение.} Из ряда выбираем момент $t_n$ и измеренную в этот момент температуру $x_n$.
-\item \textbf{Формируем вход сети.} К $t_n$ и $x_n$ добавляем календарные признаки из $t_n$ (например, месяц и квартал): одинаковая температура в разные сезоны даёт разные входные векторы.
-\item \textbf{Выполняем прямой проход.} Вход проходит через полносвязные слои с активацией $\tanh$ (по архитектуре сети сноса из статьи DynGMA). Выходной слой возвращает одно вещественное число --- $A_{\theta_a}(t_n,x_n)$.
-\item \textbf{Уточняем веса при обучении.} Изначально выход определяется случайной инициализацией. Целевых значений $A$ в данных нет --- веса $\theta_a$ обучаются по наблюдаемым переходам $x_n\to x_{n+1}$ через функцию потерь $\mathcal L(\theta)$.
-\end{enumerate}}
-
-\dynsrc{\S 4, Приложение C (полносвязная архитектура FNN с активацией $\tanh$)}
 \end{frame}
 
-
-\begin{frame}[shrink=4]{Как сеть вычисляет коэффициент диффузии $B$}
-\vspace{0.04cm}
-{\small
-\begin{enumerate}\setlength\itemsep{0.10cm}
-\item \textbf{Формируем вход.} Подаём текущую температуру $x_n$, время $t_n$ и календарный месяц (адаптация к неавтономной модели) --- это позволяет учитывать разный масштаб случайных колебаний в разные сезоны при той же температуре.
-
-\item \textbf{Получаем выход сети.} Полносвязная сеть выдаёт число $r\in\mathbb R$, которое по формуле (16) статьи DynGMA преобразуется в коэффициент диффузии:
+\begin{frame}{Как сеть вычисляет коэффициент диффузии $B_n$}
+Вторая сеть по тем же признакам $z_n$ вычисляет число $r\in\mathbb R$.
+Преобразуем его в положительный коэффициент диффузии.
 \[
-\boxed{\quad B_{\theta_b}(t_n,x_n)=\frac{\sqrt{1+r^2}+r}{2}>0. \quad}
+\boxed{\quad B_n=B_{\theta_b}(z_n)=\frac{\sqrt{1+r^2}+r}{2}>0.\quad}
+\]
+Положительность следует из $\sqrt{1+r^2}>|r|$. Целевых значений диффузии
+в наблюдениях нет, поэтому веса $\theta_b$ также обучаем по переходам.
+
+\begin{block}{Что означает результат}
+$B_n$ задаёт масштаб случайных колебаний.
+За один шаг Эйлера--Маруямы дисперсия приращения равна $B_n^2 h_n$.
+\end{block}
+
+\dynsrc{\S 3.3, формула (16) для положительного выхода; приложение C, полносвязные слои с $\tanh$}
+\end{frame}
+
+\begin{frame}{Переходная плотность по схеме Эйлера--Маруямы}
+На интервале $[t_n,t_{n+1}]$ фиксируем коэффициенты в начальной точке.
+Две сети возвращают $A_n=A_{\theta_a}(z_n)$ и $B_n=B_{\theta_b}(z_n)>0$.
+\[
+X^E_{n+1}=x_n+A_n h_n+B_n\sqrt{h_n}\,\xi_n,
+\qquad \xi_n\sim\mathcal N(0,1).
 \]
 
-\item \textbf{Обоснование формулы и разложение Холецкого.} В многомерном случае DynGMA ковариация шума задаётся как $Q=BB^\top$, где $B$ --- нижнетреугольная матрица с положительной диагональю (единственное разложение Холецкого для любого симметричного $Q\succ 0$). В 1D-случае $Q=B^2$, и разложение сводится к выбору положительного корня $B=\sqrt{Q}$. Поскольку $\sqrt{1+r^2}>|r|$, гладкое преобразование (16) гарантирует $B>0$ при любом $r$.
-\end{enumerate}}
-
-\vspace{0.04cm}
-\begin{block}{Что означает результат}
-$B$ задаёт масштаб случайных колебаний: на малом интервале $\Delta t$ вклад шума в дисперсию приращения температуры приближённо равен $B_{\theta_b}^2(t_n,x_n)\,\Delta t$.
+\begin{block}{Распределение следующей температуры}
+Условное среднее равно $x_n+A_nh_n$, условная дисперсия равна $B_n^2 h_n$.
+\[
+\boxed{\quad
+\widehat p^E_\theta(y\mid z_n,h_n)
+=\frac{1}{B_n\sqrt{2\pi h_n}}
+\exp\!\left[-\frac{(y-x_n-A_n h_n)^2}{2B_n^2 h_n}\right].
+\quad}
+\]
 \end{block}
 
-\dynsrc{\S 3.3, формула (16) и пояснение о разложении Холецкого; вход $(t_n,\text{месяц})$ --- адаптация модели}
+Здесь $y$ --- любая возможная следующая температура. Для базового входа
+$(z_n,h_n)$ плотность можно записать как $\widehat p^E_\theta(t_{n+1},y\mid t_n,x_n)$.
+\end{frame}
+
+\begin{frame}{Правдоподобие наблюдаемых переходов}
+Подставляем $y=x_{n+1}$ в плотность каждого обучающего перехода и минимизируем
+средний отрицательный логарифм плотности по $N_{\mathrm{train}}$ переходам.
+\[
+\boxed{\quad
+\mathcal L_E(\theta_a,\theta_b)
+=\frac{1}{2N_{\mathrm{train}}}
+\sum_{n\in\mathcal I_{\mathrm{train}}}
+\left[
+  \log(2\pi B_n^2h_n)
+  +\frac{(x_{n+1}-x_n-A_nh_n)^2}{B_n^2h_n}
+\right].
+\quad}
+\]
+
+\begin{itemize}
+\item Квадрат остатка измеряет ошибку прогноза с учётом дисперсии $B_n^2h_n$.
+\item Логарифмический член ограничивает завышение этой дисперсии.
+\end{itemize}
+
+\begin{block}{ММП по приближённой переходной плотности}
+Гауссовское квазиправдоподобие обучает обе сети по одним и тем же переходам.
+На обучении плотность вычисляется аналитически, поэтому генерация $\xi_n$ не требуется.
+\end{block}
+\end{frame}
+
+\begin{frame}{Обучение сетей и интерпретация оценок}
+Начинаем со случайных весов $\theta^{(0)}=(\theta_a^{(0)},\theta_b^{(0)})$.
+На каждой итерации рассчитываем $A_n$, $B_n$ и $\mathcal L_E$, затем обновляем обе сети
+по градиенту. Например, шаг градиентного спуска имеет вид
+\[
+\theta^{(k+1)}=\theta^{(k)}-\eta\nabla_\theta\mathcal L_E(\theta^{(k)}).
+\]
+Выбираем веса $\widehat\theta$ по значению функции потерь на валидационном периоде.
+\[
+\boxed{\quad
+\widehat a(z)=A_{\widehat\theta_a}(z),\qquad
+\widehat b(z)=B_{\widehat\theta_b}(z).
+\quad}
+\]
+
+\begin{block}{Как читать оценки при фиксированном шаге $h$}
+При $\Delta X=X_{t+h}-X_t$ наблюдения характеризуют условные моменты
+приращения за интервал $h$. Для малого $h$ получаем приближения
+\[
+\widehat a(z)\approx\frac{\mathbb E[\Delta X\mid z]}{h},\qquad
+\widehat b^2(z)\approx\frac{\operatorname{Var}(\Delta X\mid z)}{h}.
+\]
+\end{block}
+\end{frame}
+
+\begin{frame}{Вероятностный прогноз на один шаг}
+По текущей температуре $x_n$, признакам $z_n$ и горизонту $h$
+вычисляем параметры прогнозного распределения.
+\[
+\mu=x_n+\widehat a(z_n)h,\qquad
+\sigma=\widehat b(z_n)\sqrt h,\qquad
+X^E_{n+1}\mid z_n,h\sim\mathcal N(\mu,\sigma^2).
+\]
+
+\begin{description}
+\item[Точечный прогноз] $\widehat x_{n+1}=\mu$.
+\item[Номинальный 95\%-й интервал] $[\mu-1{,}96\sigma,\ \mu+1{,}96\sigma]$.
+\item[Вероятность температуры ниже порога $c$]
+$\displaystyle \Phi\!\left(\frac{c-\mu}{\sigma}\right)$,
+где $\Phi$ --- функция распределения стандартной нормальной величины.
+\end{description}
+\end{frame}
+
+\begin{frame}{Многошаговый прогноз и проверка качества}
+\begin{block}{Ансамбль траекторий}
+\begin{enumerate}
+\item Начинаем все траектории с наблюдаемой температуры $x_n$.
+\item На каждом шаге обновляем время и признаки по текущему состоянию траектории,
+пересчитываем $\widehat a$, $\widehat b$ и моделируем следующий шаг Эйлера--Маруямы
+с независимым нормальным шумом.
+\item На каждом горизонте вычисляем среднее и квантили температур по ансамблю.
+\end{enumerate}
+Для пространственного варианта на промежуточных шагах нужны прогнозы температуры
+соседних узлов.
+\end{block}
+
+\begin{block}{Проверка на отложенном периоде}
+Для каждого горизонта считаем RMSE точечного прогноза, долю наблюдений внутри
+прогнозных интервалов и среднюю ширину этих интервалов.
+\end{block}
 \end{frame}
