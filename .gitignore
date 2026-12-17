@@ -26,3 +26,5 @@
 /data/*.nc
 
 .NAAD14km_t2_2018.nc
+
+/exams
